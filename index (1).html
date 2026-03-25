@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TikStats — Analyse TikTok</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --card: #16161f;
+      --border: #2a2a3a;
+      --accent: #fe2c55;
+      --accent2: #25f4ee;
+      --text: #f0f0f5;
+      --muted: #6b6b80;
+      --glow: rgba(254, 44, 85, 0.3);
+      --glow2: rgba(37, 244, 238, 0.2);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: default;
+    }
+
+    /* BACKGROUND GRID */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(37,244,238,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37,244,238,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* NOISE OVERLAY */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: 0.4;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* HEADER */
+    header {
+      position: relative;
+      z-index: 10;
+      padding: 3rem 2rem 0;
+      text-align: center;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      box-shadow: 0 0 20px var(--glow);
+      animation: pulse-icon 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-icon {
+      0%, 100% { box-shadow: 0 0 20px var(--glow); }
+      50% { box-shadow: 0 0 40px var(--glow), 0 0 60px rgba(254,44,85,0.1); }
+    }
+
+    .logo-text {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.6rem;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-text span { color: var(--accent); }
+
+    .tagline {
+      color: var(--muted);
+      font-size: 0.78rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 3rem;
+    }
+
+    /* HERO TITLE */
+    .hero {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 0 2rem 3rem;
+    }
+
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 1rem;
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      max-width: 400px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.7;
+    }
+
+    /* SEARCH BOX */
+    .search-wrapper {
+      position: relative;
+      z-index: 10;
+      max-width: 600px;
+      margin: 0 auto 1.5rem;
+      padding: 0 1.5rem;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--glow), 0 0 40px var(--glow);
+    }
+
+    .search-prefix {
+      padding: 0 0 0 1.2rem;
+      color: var(--accent2);
+      font-size: 1rem;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .search-box input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 1rem;
+      padding: 1.1rem 1rem;
+    }
+
+    .search-box input::placeholder { color: var(--muted); }
+
+    .search-btn {
+      margin: 6px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 0.8rem 1.4rem;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .search-btn:hover {
+      background: #ff1a45;
+      box-shadow: 0 4px 20px var(--glow);
+      transform: translateY(-1px);
+    }
+
+    .search-btn:active { transform: translateY(0); }
+
+    .search-hint {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+    }
+
+    .search-hint a { color: var(--accent2); text-decoration: none; }
+
+    /* MAIN CONTENT */
+    main {
+      position: relative;
+      z-index: 10;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 5rem;
+    }
+
+    /* LOADING */
+    .loader {
+      display: none;
+      text-align: center;
+      padding: 4rem 0;
+    }
+
+    .loader.active { display: block; }
+
+    .loader-bars {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 6px;
+      height: 50px;
+      margin-bottom: 1.5rem;
+    }
+
+    .loader-bars span {
+      display: block;
+      width: 6px;
+      border-radius: 3px;
+      animation: bar-dance 1s ease-in-out infinite;
+    }
+
+    .loader-bars span:nth-child(1) { background: var(--accent); animation-delay: 0s; height: 30%; }
+    .loader-bars span:nth-child(2) { background: var(--accent2); animation-delay: 0.1s; height: 60%; }
+    .loader-bars span:nth-child(3) { background: var(--accent); animation-delay: 0.2s; height: 90%; }
+    .loader-bars span:nth-child(4) { background: var(--accent2); animation-delay: 0.3s; height: 60%; }
+    .loader-bars span:nth-child(5) { background: var(--accent); animation-delay: 0.4s; height: 30%; }
+
+    @keyframes bar-dance {
+      0%, 100% { transform: scaleY(0.4); opacity: 0.5; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    .loader p { color: var(--muted); font-size: 0.8rem; letter-spacing: 0.1em; }
+
+    /* ERROR */
+    .error-box {
+      display: none;
+      background: rgba(254,44,85,0.08);
+      border: 1px solid rgba(254,44,85,0.3);
+      border-radius: 14px;
+      padding: 1.5rem;
+      text-align: center;
+      margin: 2rem 0;
+    }
+
+    .error-box.active { display: block; }
+    .error-box .e-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .error-box p { color: var(--accent); font-size: 0.85rem; }
+    .error-box small { color: var(--muted); font-size: 0.72rem; display: block; margin-top: 0.4rem; }
+
+    /* PROFILE CARD */
+    .profile-section {
+      display: none;
+      animation: fade-up 0.5s ease both;
+    }
+
+    .profile-section.active { display: block; }
+
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* PROFILE HEADER CARD */
+    .profile-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .profile-card::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -20%;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, var(--glow) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      overflow: hidden;
+    }
+
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .verified-badge {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 20px;
+      height: 20px;
+      background: var(--accent2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      border: 2px solid var(--card);
+    }
+
+    .profile-info { flex: 1; min-width: 0; }
+
+    .profile-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.4rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.2rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-handle {
+      color: var(--accent2);
+      font-size: 0.8rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .profile-bio {
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .profile-link {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(254,44,85,0.1);
+      border: 1px solid rgba(254,44,85,0.3);
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.75rem;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+
+    .profile-link:hover {
+      background: rgba(254,44,85,0.2);
+      box-shadow: 0 0 15px var(--glow);
+    }
+
+    /* STATS GRID */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.4rem 1.2rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, transform 0.3s;
+      animation: fade-up 0.5s ease both;
+    }
+
+    .stat-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .stat-card:hover::before { opacity: 1; }
+
+    .stat-icon {
+      font-size: 1.5rem;
+      margin-bottom: 0.6rem;
+      display: block;
+    }
+
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.8rem;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-bottom: 0.3rem;
+      background: linear-gradient(135deg, var(--text), rgba(240,240,245,0.7));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    /* RATIO BAR */
+    .ratio-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.4rem 1.5rem;
+      margin-bottom: 1.5rem;
+      animation: fade-up 0.6s ease both;
+    }
+
+    .ratio-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .ratio-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .ratio-label { font-size: 0.75rem; color: var(--muted); width: 80px; flex-shrink: 0; }
+
+    .ratio-bar {
+      flex: 1;
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .ratio-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 1.2s cubic-bezier(0.23, 1, 0.32, 1);
+      width: 0;
+    }
+
+    .ratio-fill.red { background: linear-gradient(90deg, var(--accent), #ff6b6b); }
+    .ratio-fill.cyan { background: linear-gradient(90deg, var(--accent2), #7afffa); }
+
+    .ratio-val { font-size: 0.75rem; color: var(--text); width: 60px; text-align: right; flex-shrink: 0; }
+
+    /* ENGAGEMENT SCORE */
+    .score-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.4rem 1.5rem;
+      margin-bottom: 1.5rem;
+      animation: fade-up 0.65s ease both;
+    }
+
+    .score-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .score-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .score-badge {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 0.3rem 0.8rem;
+      border-radius: 20px;
+    }
+
+    .score-badge.excellent { background: rgba(37,244,238,0.15); color: var(--accent2); border: 1px solid rgba(37,244,238,0.3); }
+    .score-badge.good { background: rgba(100,220,100,0.12); color: #64dc64; border: 1px solid rgba(100,220,100,0.3); }
+    .score-badge.average { background: rgba(255,200,50,0.12); color: #ffc832; border: 1px solid rgba(255,200,50,0.3); }
+    .score-badge.low { background: rgba(254,44,85,0.12); color: var(--accent); border: 1px solid rgba(254,44,85,0.3); }
+
+    .score-ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    .score-ring {
+      position: relative;
+      width: 100px;
+      height: 100px;
+      flex-shrink: 0;
+    }
+
+    .score-ring svg { transform: rotate(-90deg); }
+
+    .score-ring-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+    .score-ring-fill {
+      fill: none;
+      stroke: var(--accent2);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 251.2;
+      stroke-dashoffset: 251.2;
+      transition: stroke-dashoffset 1.5s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .score-number {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.3rem;
+    }
+
+    .score-number small { font-size: 0.55rem; color: var(--muted); font-weight: 400; letter-spacing: 0.05em; }
+
+    .score-details { flex: 1; }
+    .score-detail-item { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+    .score-detail-item:last-child { border-bottom: none; }
+    .score-detail-item span:first-child { color: var(--muted); font-size: 0.75rem; }
+    .score-detail-item span:last-child { font-size: 0.8rem; }
+
+    /* DEMO NOTICE */
+    .demo-notice {
+      background: rgba(37,244,238,0.05);
+      border: 1px solid rgba(37,244,238,0.2);
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.8rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.6;
+      display: none;
+    }
+
+    .demo-notice.active { display: flex; }
+    .demo-notice .icon { color: var(--accent2); flex-shrink: 0; font-size: 1rem; margin-top: 0.1rem; }
+    .demo-notice strong { color: var(--accent2); }
+
+    /* EMPTY STATE */
+    .empty-state {
+      text-align: center;
+      padding: 5rem 2rem;
+    }
+
+    .empty-art {
+      font-size: 4rem;
+      margin-bottom: 1.5rem;
+      display: block;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .empty-state h2 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.4rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .empty-state p { color: var(--muted); font-size: 0.82rem; }
+
+    /* EXAMPLES */
+    .examples {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+    }
+
+    .example-tag {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.72rem;
+      padding: 0.4rem 0.9rem;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .example-tag:hover {
+      border-color: var(--accent2);
+      color: var(--accent2);
+      background: rgba(37,244,238,0.05);
+    }
+
+    /* FOOTER */
+    footer {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+      border-top: 1px solid var(--border);
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* RESPONSIVE */
+    @media (max-width: 600px) {
+      .profile-card { flex-direction: column; text-align: center; }
+      .profile-link { width: 100%; justify-content: center; }
+      .score-ring-wrap { flex-direction: column; align-items: flex-start; gap: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">♪</div>
+      <div class="logo-text">Tik<span>Stats</span></div>
+    </div>
+    <p class="tagline">Analyse de profil TikTok · En temps réel</p>
+  </header>
+
+  <div class="hero">
+    <h1>Tes stats TikTok,<br><em>dévoilées.</em></h1>
+    <p>Entre le lien ou le @username de n'importe quel profil TikTok et découvre ses métriques clés.</p>
+  </div>
+
+  <div class="search-wrapper">
+    <div class="search-box">
+      <span class="search-prefix">tiktok.com/@</span>
+      <input type="text" id="searchInput" placeholder="username" autocomplete="off" spellcheck="false" />
+      <button class="search-btn" onclick="analyzeProfile()">Analyser →</button>
+    </div>
+  </div>
+  <p class="search-hint">
+    Colle un lien complet ou tape juste le username · 
+    <a href="#" onclick="loadDemo('charlidamelio'); return false;">voir la démo</a>
+  </p>
+
+  <main>
+    <!-- DEMO NOTICE -->
+    <div class="demo-notice" id="demoNotice">
+      <span class="icon">ⓘ</span>
+      <span>
+        <strong>Mode démonstration</strong> — L'API publique TikTok nécessite une clé d'accès approuvée.
+        Ces données sont des exemples représentatifs. Pour des données réelles, connecte une clé
+        <a href="https://developers.tiktok.com" target="_blank" style="color:var(--accent2)">TikTok for Developers</a> ou
+        <a href="https://rapidapi.com" target="_blank" style="color:var(--accent2)">RapidAPI</a>.
+      </span>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loader" id="loader">
+      <div class="loader-bars">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <p>Récupération des données...</p>
+    </div>
+
+    <!-- ERROR -->
+    <div class="error-box" id="errorBox">
+      <div class="e-icon">⚠</div>
+      <p id="errorMsg">Profil introuvable.</p>
+      <small>Vérifie le nom d'utilisateur et réessaie.</small>
+    </div>
+
+    <!-- PROFILE SECTION -->
+    <div class="profile-section" id="profileSection">
+
+      <!-- PROFILE CARD -->
+      <div class="profile-card">
+        <div class="avatar-wrap">
+          <div class="avatar" id="avatarEl">🎵</div>
+          <div class="verified-badge" id="verifiedBadge" style="display:none">✓</div>
+        </div>
+        <div class="profile-info">
+          <div class="profile-name" id="profileName">—</div>
+          <div class="profile-handle" id="profileHandle">@—</div>
+          <div class="profile-bio" id="profileBio">—</div>
+        </div>
+        <a class="profile-link" id="profileLink" href="#" target="_blank">↗ Voir profil</a>
+      </div>
+
+      <!-- MAIN STATS -->
+      <div class="stats-grid" id="statsGrid"></div>
+
+      <!-- FOLLOWER/FOLLOWING RATIO -->
+      <div class="ratio-section">
+        <div class="ratio-title">⊶ Ratio abonnés / abonnements</div>
+        <div class="ratio-bar-wrap">
+          <div class="ratio-label">Abonnés</div>
+          <div class="ratio-bar"><div class="ratio-fill red" id="followersBar"></div></div>
+          <div class="ratio-val" id="followersBarVal">—</div>
+        </div>
+        <div class="ratio-bar-wrap">
+          <div class="ratio-label">Abonnements</div>
+          <div class="ratio-bar"><div class="ratio-fill cyan" id="followingBar"></div></div>
+          <div class="ratio-val" id="followingBarVal">—</div>
+        </div>
+      </div>
+
+      <!-- ENGAGEMENT SCORE -->
+      <div class="score-section">
+        <div class="score-header">
+          <div class="score-title">◎ Score d'engagement</div>
+          <div class="score-badge" id="scoreBadge">—</div>
+        </div>
+        <div class="score-ring-wrap">
+          <div class="score-ring">
+            <svg width="100" height="100" viewBox="0 0 100 100">
+              <circle class="score-ring-bg" cx="50" cy="50" r="40"/>
+              <circle class="score-ring-fill" id="scoreRingFill" cx="50" cy="50" r="40"/>
+            </svg>
+            <div class="score-number">
+              <span id="scoreNumber">—</span>
+              <small>/100</small>
+            </div>
+          </div>
+          <div class="score-details" id="scoreDetails"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div class="empty-state" id="emptyState">
+      <span class="empty-art">🎬</span>
+      <h2>Analyse un profil TikTok</h2>
+      <p>Entre un @username ou un lien de profil pour voir ses statistiques.</p>
+      <div class="examples">
+        <span class="example-tag" onclick="loadDemo('charlidamelio')">@charlidamelio</span>
+        <span class="example-tag" onclick="loadDemo('khaby.lame')">@khaby.lame</span>
+        <span class="example-tag" onclick="loadDemo('addisonre')">@addisonre</span>
+        <span class="example-tag" onclick="loadDemo('bella.poarch')">@bella.poarch</span>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    TikStats — outil non officiel · 
+    <a href="https://developers.tiktok.com" target="_blank">TikTok for Developers</a> · 
+    Données publiques uniquement
+  </footer>
+
+  <script>
+    // ---- DEMO DATA (profils réels approx.) ----
+    const DEMO_PROFILES = {
+      'charlidamelio': {
+        name: 'Charli D\'Amelio', handle: '@charlidamelio', verified: true,
+        bio: '💃 Dancer | 📍 Connecticut | The D\'Amelio Show on Hulu',
+        avatar: null,
+        followers: 155800000, following: 1200, likes: 11200000000,
+        videos: 2300, friends: 1200,
+        url: 'https://www.tiktok.com/@charlidamelio'
+      },
+      'khaby.lame': {
+        name: 'Khabane lame', handle: '@khaby.lame', verified: true,
+        bio: '🎭 Simplifying life one video at a time',
+        avatar: null,
+        followers: 162000000, following: 80, likes: 2400000000,
+        videos: 1100, friends: 80,
+        url: 'https://www.tiktok.com/@khaby.lame'
+      },
+      'addisonre': {
+        name: 'Addison Rae', handle: '@addisonre', verified: true,
+        bio: '💛 actress • artist • entrepreneur',
+        avatar: null,
+        followers: 88500000, following: 1960, likes: 5700000000,
+        videos: 1700, friends: 1960,
+        url: 'https://www.tiktok.com/@addisonre'
+      },
+      'bella.poarch': {
+        name: 'Bella Poarch', handle: '@bella.poarch', verified: true,
+        bio: '🌸 bella poarch official | Build a B*tch',
+        avatar: null,
+        followers: 93200000, following: 640, likes: 2200000000,
+        videos: 650, friends: 640,
+        url: 'https://www.tiktok.com/@bella.poarch'
+      }
+    };
+
+    // ---- UTILS ----
+    function formatNum(n) {
+      if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'G';
+      if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+      return n.toLocaleString('fr-FR');
+    }
+
+    function extractUsername(input) {
+      input = input.trim();
+      const urlMatch = input.match(/tiktok\.com\/@([A-Za-z0-9._]+)/);
+      if (urlMatch) return urlMatch[1].toLowerCase();
+      return input.replace(/^@/, '').toLowerCase();
+    }
+
+    // ---- FAKE API CALL (simulate async) ----
+    async function fetchTikTokProfile(username) {
+      await new Promise(r => setTimeout(r, 1200 + Math.random() * 600));
+
+      // Try demo
+      const demo = DEMO_PROFILES[username] || DEMO_PROFILES[username.replace('.', '')];
+      if (demo) return { ...demo, isDemo: true };
+
+      // Simulate a "random" profile for unknown usernames
+      if (username.length < 2) return null;
+
+      const rand = (min, max) => Math.floor(Math.random() * (max - min) + min);
+      const followers = rand(1000, 5000000);
+      const following = rand(50, 5000);
+      const likes = followers * rand(5, 80);
+      const videos = rand(10, 800);
+
+      return {
+        name: username.charAt(0).toUpperCase() + username.slice(1),
+        handle: '@' + username,
+        verified: followers > 1000000,
+        bio: 'Contenu créatif sur TikTok 🎵',
+        avatar: null,
+        followers, following, likes, videos, friends: following,
+        url: 'https://www.tiktok.com/@' + username,
+        isDemo: true
+      };
+    }
+
+    // ---- RENDER STATS ----
+    function computeEngagement(data) {
+      const avgLikesPerVideo = data.likes / Math.max(data.videos, 1);
+      const engRate = data.followers > 0 ? (avgLikesPerVideo / data.followers) * 100 : 0;
+      let score, label, cls;
+      if (engRate >= 6)       { score = Math.min(95, 75 + engRate); label = 'Excellent'; cls = 'excellent'; }
+      else if (engRate >= 3)  { score = 55 + engRate * 4; label = 'Bon'; cls = 'good'; }
+      else if (engRate >= 1)  { score = 30 + engRate * 15; label = 'Moyen'; cls = 'average'; }
+      else                    { score = Math.max(10, engRate * 30); label = 'Faible'; cls = 'low'; }
+      return { rate: engRate, score: Math.round(Math.min(score, 98)), label, cls };
+    }
+
+    function renderProfile(data) {
+      // Profile header
+      document.getElementById('profileName').textContent = data.name;
+      document.getElementById('profileHandle').textContent = data.handle;
+      document.getElementById('profileBio').textContent = data.bio || 'Aucune bio disponible.';
+      document.getElementById('profileLink').href = data.url;
+
+      const verBadge = document.getElementById('verifiedBadge');
+      verBadge.style.display = data.verified ? 'flex' : 'none';
+
+      // Avatar
+      const avatarEl = document.getElementById('avatarEl');
+      avatarEl.innerHTML = data.avatar
+        ? `<img src="${data.avatar}" alt="avatar" onerror="this.parentElement.innerHTML='🎵'">`
+        : '🎵';
+
+      // Stats cards
+      const stats = [
+        { icon: '👥', value: formatNum(data.followers), label: 'Abonnés' },
+        { icon: '➕', value: formatNum(data.following), label: 'Abonnements' },
+        { icon: '❤️', value: formatNum(data.likes), label: 'J\'aime total' },
+        { icon: '🎬', value: formatNum(data.videos), label: 'Vidéos' },
+        { icon: '📊', value: (data.followers / Math.max(data.following, 1)).toFixed(1) + 'x', label: 'Ratio F/F' },
+        { icon: '💡', value: formatNum(Math.round(data.likes / Math.max(data.videos, 1))), label: 'Moy. likes/vidéo' },
+      ];
+
+      const grid = document.getElementById('statsGrid');
+      grid.innerHTML = stats.map((s, i) => `
+        <div class="stat-card" style="animation-delay:${i * 0.07}s">
+          <span class="stat-icon">${s.icon}</span>
+          <div class="stat-value">${s.value}</div>
+          <div class="stat-label">${s.label}</div>
+        </div>
+      `).join('');
+
+      // Ratio bars
+      const total = data.followers + data.following;
+      const fPct = total > 0 ? (data.followers / total) * 100 : 50;
+      const fgPct = total > 0 ? (data.following / total) * 100 : 50;
+
+      document.getElementById('followersBarVal').textContent = formatNum(data.followers);
+      document.getElementById('followingBarVal').textContent = formatNum(data.following);
+
+      setTimeout(() => {
+        document.getElementById('followersBar').style.width = fPct + '%';
+        document.getElementById('followingBar').style.width = fgPct + '%';
+      }, 200);
+
+      // Engagement score
+      const eng = computeEngagement(data);
+      const avgLikes = Math.round(data.likes / Math.max(data.videos, 1));
+
+      document.getElementById('scoreNumber').textContent = eng.score;
+      const badge = document.getElementById('scoreBadge');
+      badge.textContent = eng.label;
+      badge.className = 'score-badge ' + eng.cls;
+
+      document.getElementById('scoreDetails').innerHTML = `
+        <div class="score-detail-item"><span>Taux d'engagement</span><span>${eng.rate.toFixed(2)}%</span></div>
+        <div class="score-detail-item"><span>Moy. likes / vidéo</span><span>${formatNum(avgLikes)}</span></div>
+        <div class="score-detail-item"><span>Ratio abonnés/suivi</span><span>${(data.followers / Math.max(data.following, 1)).toFixed(1)}x</span></div>
+        <div class="score-detail-item"><span>Total vidéos</span><span>${formatNum(data.videos)}</span></div>
+      `;
+
+      // Ring animation
+      const circumference = 251.2;
+      setTimeout(() => {
+        const fill = document.getElementById('scoreRingFill');
+        const offset = circumference - (eng.score / 100) * circumference;
+        fill.style.strokeDashoffset = offset;
+      }, 400);
+    }
+
+    // ---- MAIN ANALYZE FUNCTION ----
+    async function analyzeProfile() {
+      const raw = document.getElementById('searchInput').value;
+      if (!raw.trim()) return;
+
+      const username = extractUsername(raw);
+
+      // UI reset
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('profileSection').classList.remove('active');
+      document.getElementById('errorBox').classList.remove('active');
+      document.getElementById('demoNotice').classList.remove('active');
+      document.getElementById('loader').classList.add('active');
+
+      try {
+        const data = await fetchTikTokProfile(username);
+
+        document.getElementById('loader').classList.remove('active');
+
+        if (!data) {
+          document.getElementById('errorBox').classList.add('active');
+          document.getElementById('errorMsg').textContent = `Profil "@${username}" introuvable.`;
+          return;
+        }
+
+        if (data.isDemo) {
+          document.getElementById('demoNotice').classList.add('active');
+        }
+
+        renderProfile(data);
+        document.getElementById('profileSection').classList.add('active');
+
+        // Reset ring
+        document.getElementById('scoreRingFill').style.strokeDashoffset = '251.2';
+        document.getElementById('followersBar').style.width = '0';
+        document.getElementById('followingBar').style.width = '0';
+
+      } catch (e) {
+        document.getElementById('loader').classList.remove('active');
+        document.getElementById('errorBox').classList.add('active');
+        document.getElementById('errorMsg').textContent = 'Erreur lors de la récupération des données.';
+      }
+    }
+
+    function loadDemo(username) {
+      document.getElementById('searchInput').value = username;
+      analyzeProfile();
+    }
+
+    // Enter key
+    document.getElementById('searchInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') analyzeProfile();
+    });
+  </script>
+
+</body>
+</html>
